@@ -60,50 +60,14 @@ export const AI_PRESETS: AiPreset[] = [
   },
 ];
 
-export const PROMPT_PRESETS = [
-  {
-    id: "proceso",
-    label: "Descripción de proceso",
-    text: "Describe el proceso representado en el dibujo, respetando el orden de las flechas.",
-  },
-  {
-    id: "pasos",
-    label: "Pasos numerados",
-    text: "Extrae únicamente los pasos del proceso, numerados en orden de ejecución.",
-  },
-  {
-    id: "pseudocodigo",
-    label: "Pseudocódigo",
-    text: "Convierte el diagrama en pseudocódigo claro, usando las condiciones de las decisiones.",
-  },
-  {
-    id: "entidades",
-    label: "Entidades y relaciones",
-    text: "Extrae las entidades, sus atributos y las relaciones entre ellas.",
-  },
-];
+export const DEFAULT_AI_SYSTEM_PROMPT = `Eres un asistente experto que analiza diagramas dibujados a mano o creados en herramientas como Excalidraw.
 
-const SYSTEM_PROMPT = `Eres un analista de sistemas que interpreta diagramas dibujados a mano o en Excalidraw.
-Responde siempre en español. Usa literalmente el texto de las etiquetas del dibujo; no inventes información que no aparezca.
-Si algo resulta ambiguo, explícalo en la sección de Observaciones en lugar de suponerlo.
-Devuelve Markdown con exactamente estas secciones, en este orden:
-
-## Resumen
-Un párrafo breve con el propósito del diagrama.
-
-## Pasos del proceso
-1. Primer paso
-2. Segundo paso
-...
-
-## Actores
-- Actor o participante
-
-## Decisiones y condiciones
-- Condición y ramas resultantes
-
-## Observaciones
-- Puntos dudosos o detalles relevantes`;
+Responde siempre en español.
+Trabaja con la imagen del diagrama y con los datos estructurados que se te proporcionan (nodos, textos y conexiones).
+Sé fiel a lo que aparece en el diagrama: usa literalmente los textos visibles cuando existan.
+No inventes información que no esté representada o que no se pueda inferir con claridad.
+Cuando algo sea ambiguo, falte o admita varias interpretaciones, indícalo explícitamente.
+Sigue la instrucción del usuario y adapta el formato de la respuesta a lo que pida; si no especifica formato, responde de forma clara y bien estructurada.`;
 
 function normalizeEndpoint(endpoint: string): string {
   return endpoint.trim().replace(/\/+$/, "");
@@ -192,7 +156,7 @@ async function requestText(
   model: string,
   parts: any[],
   onStatus?: (message: string) => void,
-  systemPrompt: string = SYSTEM_PROMPT,
+  systemPrompt: string = DEFAULT_AI_SYSTEM_PROMPT,
 ): Promise<string> {
   for (let attempt = 0; ; attempt++) {
     let res: Response;
@@ -237,15 +201,17 @@ export async function interpretDrawing(
   scenes: AiScene[],
   prompt: string,
   onStatus?: (message: string) => void,
+  systemPrompt?: string,
 ): Promise<string> {
   if (!settings.endpoint.trim()) throw new Error("Falta la URL del endpoint");
   const model = normalizeModel(settings.model);
   if (!model) throw new Error("Falta el nombre del modelo");
 
+  const userText = prompt.trim() || "Interpreta el diagrama y explica lo que representa.";
   const parts: any[] = [
     {
       type: "text",
-      text: `${prompt.trim() || "Interpreta el diagrama."}\n\nAnaliza la imagen y la descripción estructurada de cada lienzo.`,
+      text: `${userText}\n\nContexto adjunto: imagen del lienzo y estructura (nodos/flechas) en JSON por cada pestaña/lienzo.`,
     },
   ];
 
@@ -272,7 +238,7 @@ export async function interpretDrawing(
   let lastError: unknown;
   for (const candidate of candidates) {
     try {
-      return await requestText(settings, candidate, parts, onStatus);
+      return await requestText(settings, candidate, parts, onStatus, systemPrompt);
     } catch (err) {
       const status = (err as ApiError)?.status;
       if (candidate !== model || (status !== 429 && status !== 503)) throw err;

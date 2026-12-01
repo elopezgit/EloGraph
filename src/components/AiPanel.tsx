@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useDocumentStore } from "../store/useDocumentStore";
-import { AI_PRESETS, PROMPT_PRESETS, fetchModels, interpretDrawing, type AiSettings } from "../lib/aiClient";
+import { AI_PRESETS, fetchModels, interpretDrawing, type AiSettings } from "../lib/aiClient";
+import { PROMPT_TEMPLATES } from "../lib/aiTemplates";
 import { buildAiScenes } from "../lib/aiScene";
 import { loadAiSettings, saveAiSettings } from "../lib/aiSettings";
 
@@ -25,8 +26,8 @@ export function AiPanel({ open, onClose }: { open: boolean; onClose: () => void 
 
   const [settings, setSettings] = useState<AiSettings>(loadAiSettings);
   const [scope, setScope] = useState<"active" | "all">("active");
-  const [promptId, setPromptId] = useState(PROMPT_PRESETS[0].id);
-  const [prompt, setPrompt] = useState(PROMPT_PRESETS[0].text);
+  const [templateId, setTemplateId] = useState(PROMPT_TEMPLATES[0].id);
+  const [prompt, setPrompt] = useState(PROMPT_TEMPLATES[0].text);
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -183,7 +184,7 @@ export function AiPanel({ open, onClose }: { open: boolean; onClose: () => void 
       <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
         <div>
           <div className="font-semibold text-blue-700">Asistente IA</div>
-          <div className="text-xs text-gray-500">Convierte tu dibujo en texto</div>
+          <div className="text-xs text-gray-500">Analiza el diagrama con el prompt que necesites</div>
         </div>
         <button onClick={onClose} title="Cerrar" className="rounded px-2 py-1 text-gray-500 hover:bg-gray-100">
           ✕
@@ -278,28 +279,41 @@ export function AiPanel({ open, onClose }: { open: boolean; onClose: () => void 
         </section>
 
         <section>
-          <SectionTitle>3. Instrucción</SectionTitle>
+          <SectionTitle>3. Prompt</SectionTitle>
+          <label className={labelCls}>Plantilla (opcional)</label>
           <select
             className={inputCls}
-            value={promptId}
+            value={templateId}
             onChange={(e) => {
-              setPromptId(e.target.value);
-              const p = PROMPT_PRESETS.find((x) => x.id === e.target.value);
-              if (p) setPrompt(p.text);
+              const nextId = e.target.value;
+              setTemplateId(nextId);
+              const t = PROMPT_TEMPLATES.find((x) => x.id === nextId);
+              if (t) setPrompt(t.text);
             }}
           >
-            {PROMPT_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
+            {PROMPT_TEMPLATES.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
               </option>
             ))}
           </select>
+          {(() => {
+            const selected = PROMPT_TEMPLATES.find((t) => t.id === templateId);
+            return selected?.description ? (
+              <p className="mt-1 text-[11px] leading-snug text-gray-500">{selected.description}</p>
+            ) : null;
+          })()}
+          <label className={`${labelCls} mt-2`}>Prompt para la IA</label>
           <textarea
-            className={`${inputCls} mt-2 h-20 resize-y text-xs`}
+            className={`${inputCls} h-36 resize-y text-xs`}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="¿Qué quieres que haga con el dibujo?"
+            placeholder="Escribe lo que quieres que la IA haga con el diagrama…"
+            spellCheck={false}
           />
+          <p className="mt-1 text-[11px] leading-snug text-gray-500">
+            La IA recibe este prompt junto con la imagen y la estructura del diagrama. Puedes usar una plantilla o escribir libremente.
+          </p>
         </section>
 
         <button

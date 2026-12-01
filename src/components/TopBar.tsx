@@ -263,7 +263,7 @@ export function TopBar({
         <button onClick={handleExportPng} className="px-3 py-1.5 text-sm rounded hover:bg-gray-100">Exportar PNG</button>
         <button
           onClick={onToggleAi}
-          title="Interpretar el dibujo con IA y convertirlo en texto"
+          title="Analizar el diagrama con IA usando tu propio prompt"
           className={`px-3 py-1.5 text-sm rounded ${aiOpen ? "bg-blue-600 text-white hover:bg-blue-700" : "hover:bg-gray-100"}`}
         >
           IA
