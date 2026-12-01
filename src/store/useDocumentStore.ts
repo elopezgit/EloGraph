@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { Project, TabData, Catalog } from "../types/document";
 import type { LibraryItem } from "../lib/libraryUrl";
 import { mergeProjectLibraries } from "../lib/fixedLibraries";
+import { normalizeProject } from "../lib/excalidrawImport";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -59,15 +60,12 @@ export const useDocumentStore = create<Store>((set, get) => {
     excalidrawApis: {},
 
     initProject: (p) => {
-      const proj = p ?? newProject();
-      if (!proj.tabs?.length) proj.tabs = newProject().tabs;
-      if (!proj.tabs.some((t) => t.id === proj.activeTabId)) {
-        proj.activeTabId = proj.tabs[0]?.id ?? "";
-      }
-      if (!Array.isArray(proj.libraryItems)) proj.libraryItems = [];
+      // Normaliza también proyectos heredados (autoguardado/espacios antiguos)
+      // para que al guardar se escriba siempre el formato actual.
+      const proj = normalizeProject(p ?? newProject());
       set({ project: proj, dirty: false });
       // Las librerías que venían en el archivo pasan a ser fijas también en este navegador.
-      void mergeProjectLibraries(proj.libraryItems).catch(() => {});
+      void mergeProjectLibraries(proj.libraryItems ?? []).catch(() => {});
     },
 
     setFileHandle: (h) => set({ fileHandle: h }),

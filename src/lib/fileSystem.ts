@@ -3,6 +3,7 @@ import {
   excalidrawToTabScene,
   isElographProject,
   isExcalidrawLibrary,
+  normalizeProject,
   isExcalidrawScene,
   libraryToItems,
 } from "./excalidrawImport";
@@ -33,7 +34,8 @@ export function parseOpenedFile(text: string, fileName: string, handle: any = nu
     return null;
   }
   if (isElographProject(data)) {
-    return { kind: "project", project: data as Project, handle };
+    // Se migra aquí para que los .cdsgn antiguos se puedan volver a guardar.
+    return { kind: "project", project: normalizeProject(data), handle };
   }
   if (isExcalidrawLibrary(data)) {
     try {

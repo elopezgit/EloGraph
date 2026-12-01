@@ -3,6 +3,7 @@
 import type { Project, TabScene } from "../types/document";
 import { loadAutosave, openAppDb, saveAutosave } from "./autosave";
 import { readOpenedFile, saveProjectFile, type OpenedFile } from "./fileSystem";
+import { normalizeProject } from "./excalidrawImport";
 
 export type Workspace = {
   id: string;
@@ -125,7 +126,7 @@ export async function importWorkspaceFile(file: File): Promise<Workspace> {
   if (!res) throw new Error("Archivo no válido. Usa un proyecto .cdsgn, un lienzo .excalidraw o una librería.");
   const fallback = file.name.replace(/\.[^.]+$/, "");
   if (res.kind === "project") {
-    return createWorkspace(res.project.meta.title || fallback, res.project);
+    return createWorkspace(res.project.meta.title || fallback, normalizeProject(res.project));
   }
   if (res.kind === "scene") {
     return createWorkspace(res.name || fallback, projectFromScene(res.name || fallback, res.scene));
